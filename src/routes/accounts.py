@@ -15,9 +15,9 @@ from sqlalchemy.orm import joinedload
 
 from config import (
     get_jwt_auth_manager,
-    get_settings, BaseAppSettings,
+    get_settings,
+    BaseAppSettings,
     get_accounts_email_notificator,
-
 )
 from database import (
     get_db,
@@ -55,21 +55,31 @@ router = APIRouter()
     status_code=status.HTTP_201_CREATED,
     responses={
         409: {
-            "description": "Conflict - User with this email already exists.",
+            "description": (
+                "Conflict - User with this email already exists."
+            ),
             "content": {
                 "application/json": {
                     "example": {
-                        "detail": "A user with this email test@example.com already exists."
+                        "detail": (
+                            "A user with this email test@example.com "
+                            "already exists."
+                        )
                     }
                 }
             },
         },
         500: {
-            "description": "Internal Server Error - An error occurred during user creation.",
+            "description": (
+                "Internal Server Error - An error occurred during "
+                "user creation."
+            ),
             "content": {
                 "application/json": {
                     "example": {
-                        "detail": "An error occurred during user creation."
+                        "detail": (
+                            "An error occurred during user creation."
+                        )
                     }
                 }
             },
@@ -79,28 +89,34 @@ router = APIRouter()
 async def register_user(
         user_data: UserRegistrationRequestSchema,
         background_tasks: BackgroundTasks,
-        email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+        email_sender: EmailSenderInterface = Depends(
+            get_accounts_email_notificator
+        ),
         db: AsyncSession = Depends(get_db),
 ) -> UserRegistrationResponseSchema:
     """
     Endpoint for user registration.
 
-    Registers a new user, hashes their password, and assigns them to the default user group.
-    If a user with the same email already exists, an HTTP 409 error is raised.
-    In case of any unexpected issues during the creation process, an HTTP 500 error is returned.
+    Registers a new user, hashes their password, and assigns them to the
+    default user group. If a user with the same email already exists, an HTTP
+    409 error is raised. In case of any unexpected issues during the creation
+    process, an HTTP 500 error is returned.
 
     Args:
-        user_data (UserRegistrationRequestSchema): The registration details including email and password.
+        user_data (UserRegistrationRequestSchema): The registration details
+            including email and password.
         db (AsyncSession): The asynchronous database session.
         background_tasks: BackgroundTasks,
-        email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+        email_sender: EmailSenderInterface = Depends(
+            get_accounts_email_notificator
+        ),
     Returns:
         UserRegistrationResponseSchema: The newly created user's details.
 
     Raises:
         HTTPException:
-            - 409 Conflict if a user with the same email exists.
-            - 500 Internal Server Error if an error occurs during user creation.
+- 409 Conflict if a user with the same email exists.
+- 500 Internal Server Error if an error occurs during user creation.
     """
     stmt = select(UserModel).where(UserModel.email == user_data.email)
     result = await db.execute(stmt)
@@ -108,10 +124,14 @@ async def register_user(
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"A user with this email {user_data.email} already exists."
+            detail=(
+                f"A user with this email {user_data.email} already exists."
+            )
         )
 
-    stmt = select(UserGroupModel).where(UserGroupModel.name == UserGroupEnum.USER)
+    stmt = select(UserGroupModel).where(
+        UserGroupModel.name == UserGroupEnum.USER
+    )
     result = await db.execute(stmt)
     user_group = result.scalars().first()
     if not user_group:
@@ -160,19 +180,25 @@ async def register_user(
     "/activate/",
     response_model=MessageResponseSchema,
     summary="Activate User Account",
-    description="Activate a user's account using their email and activation token.",
+    description=(
+        "Activate a user's account using their email and activation token."
+    ),
     status_code=status.HTTP_200_OK,
     responses={
         400: {
-            "description": "Bad Request - The activation token is invalid or expired, "
-                           "or the user account is already active.",
+            "description": (
+                "Bad Request - The activation token is invalid or expired, "
+                "or the user account is already active."
+            ),
             "content": {
                 "application/json": {
                     "examples": {
                         "invalid_token": {
                             "summary": "Invalid Token",
                             "value": {
-                                "detail": "Invalid or expired activation token."
+                                "detail": (
+                                    "Invalid or expired activation token."
+                                )
                             }
                         },
                         "already_active": {
@@ -190,30 +216,36 @@ async def register_user(
 async def activate_account(
         activation_data: UserActivationRequestSchema,
         background_tasks: BackgroundTasks,
-        email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+        email_sender: EmailSenderInterface = Depends(
+            get_accounts_email_notificator
+        ),
         db: AsyncSession = Depends(get_db),
 ) -> MessageResponseSchema:
     """
     Endpoint to activate a user's account.
 
-    This endpoint verifies the activation token for a user by checking that the token record exists
-    and that it has not expired. If the token is valid and the user's account is not already active,
-    the user's account is activated and the activation token is deleted. If the token is invalid, expired,
-    or if the account is already active, an HTTP 400 error is raised.
+    This endpoint verifies the activation token for a user by checking that the
+    token record exists and that it has not expired. If the token is valid and
+    the user's account is not already active, the user's account is activated
+    and the activation token is deleted. If the token is invalid, expired, or
+    if the account is already active, an HTTP 400 error is raised.
 
     Args:
-        activation_data (UserActivationRequestSchema): Contains the user's email and activation token.
+        activation_data (UserActivationRequestSchema): Contains the user's
+            email and activation token.
         db (AsyncSession): The asynchronous database session.
-        background_tasks (BackgroundTasks): Tasks executed after the response is sent.
+        background_tasks (BackgroundTasks): Tasks executed after the response
+            is sent.
         email_sender (EmailSenderInterface): Service for sending emails.
 
     Returns:
-        MessageResponseSchema: A response message confirming successful activation.
+        MessageResponseSchema: A response message confirming successful
+            activation.
 
     Raises:
         HTTPException:
-            - 400 Bad Request if the activation token is invalid or expired.
-            - 400 Bad Request if the user account is already active.
+- 400 Bad Request if the activation token is invalid or expired.
+- 400 Bad Request if the user account is already active.
     """
     stmt = (
         select(ActivationTokenModel)
@@ -228,7 +260,12 @@ async def activate_account(
     token_record = result.scalars().first()
 
     now_utc = datetime.now(timezone.utc)
-    if not token_record or cast(datetime, token_record.expires_at).replace(tzinfo=timezone.utc) < now_utc:
+    if (
+        not token_record
+        or cast(datetime, token_record.expires_at).replace(
+            tzinfo=timezone.utc
+        ) < now_utc
+    ):
         if token_record:
             await db.delete(token_record)
             await db.commit()
@@ -254,7 +291,9 @@ async def activate_account(
         login_link
     )
 
-    return MessageResponseSchema(message="User account activated successfully.")
+    return MessageResponseSchema(
+        message="User account activated successfully."
+    )
 
 
 @router.post(
@@ -262,31 +301,38 @@ async def activate_account(
     response_model=MessageResponseSchema,
     summary="Request Password Reset Token",
     description=(
-            "Allows a user to request a password reset token. If the user exists and is active, "
-            "a new token will be generated and any existing tokens will be invalidated."
+        "Allows a user to request a password reset token. If the user exists "
+        "and is active, a new token will be generated and any existing tokens "
+        "will be invalidated."
     ),
     status_code=status.HTTP_200_OK,
 )
 async def request_password_reset_token(
         data: PasswordResetRequestSchema,
         background_tasks: BackgroundTasks,
-        email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+        email_sender: EmailSenderInterface = Depends(
+            get_accounts_email_notificator
+        ),
         db: AsyncSession = Depends(get_db),
 ) -> MessageResponseSchema:
     """
     Endpoint to request a password reset token.
 
-    If the user exists and is active, invalidates any existing password reset tokens and generates a new one.
-    Always responds with a success message to avoid leaking user information.
+    If the user exists and is active, invalidates any existing password reset
+    tokens and generates a new one. Always responds with a success message to
+    avoid leaking user information.
 
     Args:
-        data (PasswordResetRequestSchema): The request data containing the user's email.
+        data (PasswordResetRequestSchema): The request data containing the
+            user's email.
         db (AsyncSession): The asynchronous database session.
-        background_tasks (BackgroundTasks): Tasks executed after the response is sent.
+        background_tasks (BackgroundTasks): Tasks executed after the response
+            is sent.
         email_sender (EmailSenderInterface): Service for sending emails.
 
     Returns:
-        MessageResponseSchema: A success message indicating that instructions will be sent.
+        MessageResponseSchema: A success message indicating that instructions
+            will be sent.
     """
     stmt = select(UserModel).filter_by(email=data.email)
     result = await db.execute(stmt)
@@ -294,10 +340,17 @@ async def request_password_reset_token(
 
     if not user or not user.is_active:
         return MessageResponseSchema(
-            message="If you are registered, you will receive an email with instructions."
+            message=(
+                "If you are registered, you will receive an email "
+                "with instructions."
+            )
         )
 
-    await db.execute(delete(PasswordResetTokenModel).where(PasswordResetTokenModel.user_id == user.id))
+    await db.execute(
+        delete(PasswordResetTokenModel).where(
+            PasswordResetTokenModel.user_id == user.id
+        )
+    )
 
     reset_token = PasswordResetTokenModel(
         user_id=cast(int, user.id)
@@ -305,7 +358,7 @@ async def request_password_reset_token(
     db.add(reset_token)
     await db.flush()
     reset_link = (
-        f"http://127.0.0.1:8000/accounts/reset-password/"
+        f"http://127.0.0.1:8000/accounts/reset-password/complete/"
         f"?email={data.email}&token={reset_token.token}"
     )
     await db.commit()
@@ -316,7 +369,10 @@ async def request_password_reset_token(
     )
 
     return MessageResponseSchema(
-        message="If you are registered, you will receive an email with instructions."
+        message=(
+            "If you are registered, you will receive an email "
+            "with instructions."
+        )
     )
 
 
@@ -352,11 +408,16 @@ async def request_password_reset_token(
             },
         },
         500: {
-            "description": "Internal Server Error - An error occurred while resetting the password.",
+            "description": (
+                "Internal Server Error - An error occurred while resetting "
+                "the password."
+            ),
             "content": {
                 "application/json": {
                     "example": {
-                        "detail": "An error occurred while resetting the password."
+                        "detail": (
+                            "An error occurred while resetting the password."
+                        )
                     }
                 }
             },
@@ -366,29 +427,34 @@ async def request_password_reset_token(
 async def reset_password(
         data: PasswordResetCompleteRequestSchema,
         background_tasks: BackgroundTasks,
-        email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+        email_sender: EmailSenderInterface = Depends(
+            get_accounts_email_notificator
+        ),
         db: AsyncSession = Depends(get_db),
 ) -> MessageResponseSchema:
     """
     Endpoint for resetting a user's password.
 
-    Validates the token and updates the user's password if the token is valid and not expired.
-    Deletes the token after a successful password reset.
+    Validates the token and updates the user's password if the token is valid
+    and not expired. Deletes the token after a successful password reset.
 
     Args:
-        data (PasswordResetCompleteRequestSchema): The request data containing the user's email,
-         token, and new password.
+        data (PasswordResetCompleteRequestSchema): The request data containing
+            the user's email, token, and new password.
         db (AsyncSession): The asynchronous database session.
-        background_tasks (BackgroundTasks): Tasks executed after the response is sent.
+        background_tasks (BackgroundTasks): Tasks executed after the response
+            is sent.
         email_sender (EmailSenderInterface): Service for sending emails.
 
     Returns:
-        MessageResponseSchema: A response message indicating successful password reset.
+        MessageResponseSchema: A response message indicating successful
+            password reset.
 
     Raises:
         HTTPException:
-            - 400 Bad Request if the email or token is invalid, or the token has expired.
-            - 500 Internal Server Error if an error occurs during the password reset process.
+- 400 Bad Request if the email or token is invalid, or the token has expired.
+- 500 Internal Server Error if an error occurs during the password reset
+  process.
     """
     stmt = select(UserModel).filter_by(email=data.email)
     result = await db.execute(stmt)
@@ -412,7 +478,9 @@ async def reset_password(
             detail="Invalid email or token."
         )
 
-    expires_at = cast(datetime, token_record.expires_at).replace(tzinfo=timezone.utc)
+    expires_at = cast(datetime, token_record.expires_at).replace(
+        tzinfo=timezone.utc
+    )
     if expires_at < datetime.now(timezone.utc):
         await db.run_sync(lambda s: s.delete(token_record))
         await db.commit()
@@ -469,11 +537,16 @@ async def reset_password(
             },
         },
         500: {
-            "description": "Internal Server Error - An error occurred while processing the request.",
+            "description": (
+                "Internal Server Error - An error occurred while processing "
+                "the request."
+            ),
             "content": {
                 "application/json": {
                     "example": {
-                        "detail": "An error occurred while processing the request."
+                        "detail": (
+                            "An error occurred while processing the request."
+                        )
                     }
                 }
             },
@@ -489,8 +562,9 @@ async def login_user(
     """
     Endpoint for user login.
 
-    Authenticates a user using their email and password.
-    If authentication is successful, creates a new refresh token and returns both access and refresh tokens.
+    Authenticates a user using their email and password. If authentication is
+    successful, creates a new refresh token and returns both access and refresh
+    tokens.
 
     Args:
         login_data (UserLoginRequestSchema): The login credentials.
@@ -499,13 +573,14 @@ async def login_user(
         jwt_manager (JWTAuthManagerInterface): The JWT authentication manager.
 
     Returns:
-        UserLoginResponseSchema: A response containing the access and refresh tokens.
+        UserLoginResponseSchema: A response containing the access and refresh
+            tokens.
 
     Raises:
         HTTPException:
-            - 401 Unauthorized if the email or password is invalid.
-            - 403 Forbidden if the user account is not activated.
-            - 500 Internal Server Error if an error occurs during token creation.
+- 401 Unauthorized if the email or password is invalid.
+- 403 Forbidden if the user account is not activated.
+- 500 Internal Server Error if an error occurs during token creation.
     """
     stmt = select(UserModel).filter_by(email=login_data.email)
     result = await db.execute(stmt)
@@ -556,7 +631,10 @@ async def login_user(
     status_code=status.HTTP_200_OK,
     responses={
         400: {
-            "description": "Bad Request - The provided refresh token is invalid or expired.",
+            "description": (
+                "Bad Request - The provided refresh token is invalid or "
+                "expired."
+            ),
             "content": {
                 "application/json": {
                     "example": {
@@ -576,7 +654,9 @@ async def login_user(
             },
         },
         404: {
-            "description": "Not Found - The user associated with the token does not exist.",
+            "description": (
+                "Not Found - The user associated with the token does not exist."
+            ),
             "content": {
                 "application/json": {
                     "example": {
@@ -595,8 +675,9 @@ async def refresh_access_token(
     """
     Endpoint to refresh an access token.
 
-    Validates the provided refresh token, extracts the user ID from it, and issues
-    a new access token. If the token is invalid or expired, an error is returned.
+    Validates the provided refresh token, extracts the user ID from it, and
+    issues a new access token. If the token is invalid or expired, an error is
+    returned.
 
     Args:
         token_data (TokenRefreshRequestSchema): Contains the refresh token.
@@ -608,12 +689,14 @@ async def refresh_access_token(
 
     Raises:
         HTTPException:
-            - 400 Bad Request if the token is invalid or expired.
-            - 401 Unauthorized if the refresh token is not found.
-            - 404 Not Found if the user associated with the token does not exist.
+- 400 Bad Request if the token is invalid or expired.
+- 401 Unauthorized if the refresh token is not found.
+- 404 Not Found if the user associated with the token does not exist.
     """
     try:
-        decoded_token = jwt_manager.decode_refresh_token(token_data.refresh_token)
+        decoded_token = jwt_manager.decode_refresh_token(
+            token_data.refresh_token
+        )
         user_id = decoded_token.get("user_id")
     except BaseSecurityError as error:
         raise HTTPException(
